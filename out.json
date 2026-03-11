@@ -1,0 +1,125 @@
+{
+  "data": {
+    "id": "movie-zootopia-2-138460",
+    "name": "Zootopia 2",
+    "posterImage": "https://f.woowoowoowoo.net/resize/1200x600/3e/24/3e248a9124f50fac39c93e0397f25eac/3e248a9124f50fac39c93e0397f25eac.jpg",
+    "type": "Movie",
+    "quality": "HD",
+    "releaseDate": "2025-11-26",
+    "genre": [
+      "Animation",
+      "Family",
+      "Comedy",
+      "Adventure",
+      "Mystery"
+    ],
+    "casts": [
+      "Andy Samberg",
+      "Jason Bateman",
+      "Peter Mansbridge OC",
+      "Ginnifer Goodwin",
+      "Robert A. Iger"
+    ],
+    "duration": "107 min",
+    "score": 7.4,
+    "country": [
+      "United States of America"
+    ],
+    "production": [
+      "Walt Disney Animation Studios"
+    ],
+    "trailer": "https://www.youtube.com/embed/6mNAJZ-7lyQ",
+    "synopsis": "After cracking the biggest case in Zootopia's history, rookie cops Judy Hopps and Nick Wilde find themselves on the twisting trail of a great mystery when Gary De’Snake arrives and turns the animal metropolis upside down. To crack the case, Judy and Nick must go undercover to unexpected new parts of town, where their growing partnership is tested like never before."
+  },
+  "providerEpisodes": [
+    {
+      "episodeId": "movie-zootopia-2-138460",
+      "title": "Zootopia 2",
+      "episodeNumber": 1,
+      "seasonNumber": 0
+    }
+  ],
+  "recommended": [
+    {
+      "id": "movie-watch-bambukat-2-145841",
+      "name": "Bambukat 2",
+      "posterImage": "https://f.woowoowoowoo.net/resize/250x400/c6/f8/c6f8d3fb67cda5c1dc7f038a9a136b9f/c6f8d3fb67cda5c1dc7f038a9a136b9f.jpg",
+      "quality": "HD",
+      "type": "Movie",
+      "releaseDate": "2026",
+      "duration": "170m"
+    },
+    {
+      "id": "movie-watch-i-can-only-imagine-2-145551",
+      "name": "I Can Only Imagine 2",
+      "posterImage": "https://f.woowoowoowoo.net/resize/250x400/41/a6/41a64746b4d27eb8a422a1558339150f/41a64746b4d27eb8a422a1558339150f.jpg",
+      "quality": "CAM",
+      "type": "Movie",
+      "releaseDate": "2026",
+      "duration": "110m"
+    },
+    {
+      "id": "tv-watch-platoon-247-preparing-for-war-143153",
+      "name": "Platoon 24/7: Preparing for War",
+      "posterImage": "https://f.woowoowoowoo.net/resize/250x400/e7/f9/e7f9cdcb702d70b862191d60f6b3c177/e7f9cdcb702d70b862191d60f6b3c177.jpg",
+      "quality": "HD",
+      "type": "TV",
+      "seasons": 1,
+      "totalEpisodes": 3
+    },
+    {
+      "id": "movie-watch-terry-mcmillan-presents-tempted-2-love-143598",
+      "name": "Terry McMillan Presents: Tempted 2 Love",
+      "posterImage": "https://f.woowoowoowoo.net/resize/250x400/2c/b4/2cb4ecffe41471e0001886b14504f5ca/2cb4ecffe41471e0001886b14504f5ca.jpg",
+      "quality": "HD",
+      "type": "Movie",
+      "releaseDate": "2026",
+      "duration": "90m"
+    },
+    {
+      "id": "movie-watch-baska-2-146136",
+      "name": "Baśka 2",
+      "posterImage": "https://f.woowoowoowoo.net/resize/250x400/80/7e/807edc56acc57c04d216dc26086f94ae/807edc56acc57c04d216dc26086f94ae.jpg",
+      "quality": "HD",
+      "type": "Movie",
+      "releaseDate": "2026",
+      "duration": "110m"
+    },
+    {
+      "id": "movie-watch-267-142215",
+      "name": "267",
+      "posterImage": "https://f.woowoowoowoo.net/resize/250x400/49/c7/49c70995c5e6fd655f9c48eaf2841095/49c70995c5e6fd655f9c48eaf2841095.jpg",
+      "quality": "HD",
+      "type": "Movie",
+      "releaseDate": "2026",
+      "duration": "119m"
+    },
+    {
+      "id": "movie-watch-28-years-later-the-bone-temple-139834",
+      "name": "28 Years Later: The Bone Temple",
+      "posterImage": "https://f.woowoowoowoo.net/resize/250x400/d2/9d/d29d9f2cbc173461c0e8d41b391f3321/d29d9f2cbc173461c0e8d41b391f3321.jpg",
+      "quality": "HD",
+      "type": "Movie",
+      "releaseDate": "2026",
+      "duration": "109m"
+    },
+    {
+      "id": "movie-watch-greenland-2-migration-141559",
+      "name": "Greenland 2: Migration",
+      "posterImage": "https://f.woowoowoowoo.net/resize/250x400/7d/7a/7d7a3cc2d502ebbc425a35b917f8f62a/7d7a3cc2d502ebbc425a35b917f8f62a.jpg",
+      "quality": "HD",
+      "type": "Movie",
+      "releaseDate": "2026",
+      "duration": "98m"
+    },
+    {
+      "id": "movie-watch-teenage-mutant-ninja-turtles-chrome-alone-2-lost-in-new-jersey-140705",
+      "name": "Teenage Mutant Ninja Turtles: Chrome Alone 2 - Lost in New Jersey",
+      "posterImage": "https://f.woowoowoowoo.net/resize/250x400/83/57/83575215f2d187c1cf2e6c3028736abe/83575215f2d187c1cf2e6c3028736abe.jpg",
+      "quality": "HD",
+      "type": "Movie",
+      "releaseDate": "2025",
+      "duration": "7m"
+    }
+  ]
+}
