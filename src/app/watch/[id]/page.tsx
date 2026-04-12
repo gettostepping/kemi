@@ -214,11 +214,21 @@ export default async function WatchPage(
                     }
                 }
             } else {
-                const flixRes = await fetch(
-                    `${process.env.NEXT_PUBLIC_API_URL}/api/flixhq/sources/${episodeId}`,
-                    { cache: 'no-store' }
-                );
-                if (flixRes.ok) sourcesData = await flixRes.json();
+                // Try vidcloud first, then fallback to other servers
+                const servers = ['vidcloud', 'akcloud', 'upcloud'];
+                for (const server of servers) {
+                    const flixRes = await fetch(
+                        `${process.env.NEXT_PUBLIC_API_URL}/api/flixhq/sources/${episodeId}?server=${server}`,
+                        { cache: 'no-store' }
+                    );
+                    if (flixRes.ok) {
+                        const d = await flixRes.json();
+                        if (d.data?.sources?.length > 0) {
+                            sourcesData = d;
+                            break;
+                        }
+                    }
+                }
             }
 
             if (sourcesData) {
