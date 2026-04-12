@@ -215,7 +215,7 @@ export default async function WatchPage(
                 }
             } else {
                 // Try vidcloud first, then fallback to other servers
-                const servers = ['vidcloud', 'akcloud', 'upcloud'];
+                const servers = ['upcloud', 'vidcloud', 'akcloud'];
                 console.log('[WatchPage] Trying servers:', servers);
                 for (const server of servers) {
                     console.log(`[WatchPage] Trying server: ${server}`);
@@ -229,8 +229,23 @@ export default async function WatchPage(
                         console.log(`[WatchPage] ${server} sources count:`, d.data?.sources?.length);
                         if (d.data?.sources?.length > 0) {
                             sourcesData = d;
-                            console.log(`[WatchPage] Successfully got sources from ${server}`);
-                            break;
+                            
+                            // Try to fetch the proxy URL to see if it works
+                            const m3u8Source = d.data.sources.find((s: any) => s.url.includes('.m3u8')) || d.data.sources[0];
+                            const referer = d.headers?.Referer || "https://streameeeeee.site/";
+                            const testProxyUrl = `${process.env.NEXT_PUBLIC_API_URL}/api/proxy?url=${encodeURIComponent(m3u8Source.url)}&referer=${encodeURIComponent(referer)}`;
+                            
+                            console.log(`[WatchPage] Testing proxy for ${server}`);
+                            const proxyTest = await fetch(testProxyUrl, { method: 'HEAD' });
+                            console.log(`[WatchPage] Proxy test for ${server}:`, proxyTest.status);
+                            
+                            if (proxyTest.ok) {
+                                console.log(`[WatchPage] Successfully got sources from ${server}`);
+                                break;
+                            } else {
+                                console.log(`[WatchPage] Proxy failed for ${server}, trying next server`);
+                                sourcesData = null; // Reset to try next server
+                            }
                         }
                     }
                 }
