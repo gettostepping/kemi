@@ -31,13 +31,14 @@ export default function Navbar() {
     const handleSearch = (e: FormEvent) => {
         e.preventDefault();
         if (searchQuery.trim()) {
-            router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
+            const type = pathname?.startsWith("/anime") ? "anime" : "movies";
+            router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}&type=${type}`);
             setIsSearchOpen(false);
             setSearchQuery("");
         }
     };
 
-    if (pathname?.startsWith("/watch")) {
+    if (pathname?.startsWith("/watch") || pathname?.startsWith("/anime/watch")) {
         return null;
     }
 

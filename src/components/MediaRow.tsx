@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Play, Info, Plus, Check } from "lucide-react";
+import { Play, Info, Plus, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import MediaModal from "./MediaModal";
 import { toggleMyList, isInMyList, getMyList, getMediaHistory } from "@/utils/localStorage";
 import { useRouter } from "next/navigation";
@@ -19,13 +19,50 @@ export interface MediaItem {
     duration?: string;
     seasons?: number | null;
     totalEpisodes?: number | null;
+    isAnime?: boolean;
 }
 
 export default function MediaRow({ title, items }: { title: string; items: MediaItem[] }) {
     const [selectedMediaId, setSelectedMediaId] = useState<string | null>(null);
     const [selectedMediaData, setSelectedMediaData] = useState<any>(null);
     const [myListIds, setMyListIds] = useState<Set<string>>(new Set());
+    const [canScrollLeft, setCanScrollLeft] = useState(false);
+    const [canScrollRight, setCanScrollRight] = useState(false);
     const router = useRouter();
+    const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+    const scrollLeft = () => {
+        if (scrollContainerRef.current) {
+            scrollContainerRef.current.scrollBy({ left: -450, behavior: 'smooth' });
+        }
+    };
+
+    const scrollRight = () => {
+        if (scrollContainerRef.current) {
+            scrollContainerRef.current.scrollBy({ left: 450, behavior: 'smooth' });
+        }
+    };
+
+    const checkScroll = () => {
+        if (scrollContainerRef.current) {
+            const { scrollLeft, scrollWidth, clientWidth } = scrollContainerRef.current;
+            setCanScrollLeft(scrollLeft > 0);
+            setCanScrollRight(scrollLeft < scrollWidth - clientWidth - 1);
+        }
+    };
+
+    useEffect(() => {
+        const container = scrollContainerRef.current;
+        if (container) {
+            checkScroll();
+            container.addEventListener('scroll', checkScroll);
+            window.addEventListener('resize', checkScroll);
+            return () => {
+                container.removeEventListener('scroll', checkScroll);
+                window.removeEventListener('resize', checkScroll);
+            };
+        }
+    }, [items]);
 
     useEffect(() => {
         setMyListIds(new Set(getMyList().map(i => i.id)));
@@ -41,8 +78,29 @@ export default function MediaRow({ title, items }: { title: string; items: Media
             <h2 className="text-xl md:text-2xl font-bold mb-4 text-white hover:text-gray-300 transition-colors cursor-pointer">
                 {title}
             </h2>
-            <div className="flex gap-4 overflow-x-auto pb-6 pt-2 hide-scrollbar snap-x relative z-10">
-                {items.map((item) => (
+            <div className="relative">
+                {/* Left Arrow */}
+                {canScrollLeft && (
+                    <button
+                        onClick={scrollLeft}
+                        className="absolute left-0 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-black/80 backdrop-blur-sm rounded-full flex items-center justify-center text-white hover:bg-[#7DA5FF] hover:text-black transition-all opacity-0 group-hover/row:opacity-100 -ml-4 md:-ml-6 shadow-lg"
+                    >
+                        <ChevronLeft className="w-6 h-6" />
+                    </button>
+                )}
+
+                {/* Right Arrow */}
+                {canScrollRight && (
+                    <button
+                        onClick={scrollRight}
+                        className="absolute right-0 top-1/2 -translate-y-1/2 z-20 w-10 h-10 bg-black/80 backdrop-blur-sm rounded-full flex items-center justify-center text-white hover:bg-[#7DA5FF] hover:text-black transition-all opacity-0 group-hover/row:opacity-100 -mr-4 md:-ml-6 shadow-lg"
+                    >
+                        <ChevronRight className="w-6 h-6" />
+                    </button>
+                )}
+
+                <div ref={scrollContainerRef} className="flex gap-4 overflow-x-auto pb-6 pt-2 hide-scrollbar snap-x relative z-10">
+                    {items.map((item) => (
                     <div
                         key={item.id}
                         onClick={() => {
@@ -73,10 +131,11 @@ export default function MediaRow({ title, items }: { title: string; items: Media
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         const history = getMediaHistory(item.id);
+                                        const watchPath = item.isAnime ? '/anime/watch' : '/watch';
                                         if (history && history.episodeId) {
-                                            router.push(`/watch/${encodeURIComponent(item.id)}?ep=${history.episodeId}`);
+                                            router.push(`${watchPath}/${encodeURIComponent(item.id)}?ep=${history.episodeId}`);
                                         } else {
-                                            router.push(`/watch/${encodeURIComponent(item.id)}`);
+                                            router.push(`${watchPath}/${encodeURIComponent(item.id)}`);
                                         }
                                     }}
                                     className="flex-shrink-0 w-8 h-8 bg-[#7DA5FF] text-black rounded-full font-bold flex items-center justify-center hover:bg-[#5c8fff] transition-colors"
@@ -105,6 +164,7 @@ export default function MediaRow({ title, items }: { title: string; items: Media
                         </div>
                     </div>
                 ))}
+                </div>
             </div>
 
             <MediaModal

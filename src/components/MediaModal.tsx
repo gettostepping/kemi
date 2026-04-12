@@ -20,6 +20,7 @@ interface MediaModalProps {
         releaseDate?: string | number;
         duration?: string;
         quality?: string;
+        isAnime?: boolean;
     };
 }
 
@@ -28,6 +29,7 @@ export default function MediaModal({ isOpen, onClose, mediaId, initialData }: Me
     const [isLoading, setIsLoading] = useState(false);
     const [selectedSeason, setSelectedSeason] = useState<number>(1);
     const [inList, setInList] = useState(false);
+    const [isAnime, setIsAnime] = useState(initialData?.isAnime || false);
     const router = useRouter();
 
     useEffect(() => {
@@ -65,8 +67,10 @@ export default function MediaModal({ isOpen, onClose, mediaId, initialData }: Me
                             posterImage: data.data.posterImage,
                             description: data.data.synopsis,
                             type: data.data.type || "TV",
-                            quality: "HD"
+                            quality: "HD",
+                            isAnime: true
                         };
+                        setIsAnime(true);
 
                         // Fetch episodes for anime
                         try {
@@ -96,6 +100,7 @@ export default function MediaModal({ isOpen, onClose, mediaId, initialData }: Me
                     if (res.ok) {
                         const data = await res.json();
                         let mediaDetails = data.data || data;
+                        setIsAnime(false);
 
                         // TMDB Fallback Merge
                         try {
@@ -242,11 +247,12 @@ export default function MediaModal({ isOpen, onClose, mediaId, initialData }: Me
                                             <button
                                                 onClick={() => {
                                                     onClose();
-                                                    let playUrl = `/watch/${mediaId}`;
+                                                    const watchPath = isAnime ? '/anime/watch' : '/watch';
+                                                    let playUrl = `${watchPath}/${mediaId}`;
                                                     if (mediaId) {
                                                         const history = getMediaHistory(mediaId);
                                                         if (history && history.episodeId) {
-                                                            playUrl = `/watch/${mediaId}?ep=${history.episodeId}`;
+                                                            playUrl = `${watchPath}/${mediaId}?ep=${history.episodeId}`;
                                                         }
                                                     }
                                                     router.push(playUrl);
@@ -366,7 +372,8 @@ export default function MediaModal({ isOpen, onClose, mediaId, initialData }: Me
                                                                 <button
                                                                     onClick={() => {
                                                                         onClose();
-                                                                        router.push(`/watch/${mediaId}?ep=${epId}`);
+                                                                        const watchPath = isAnime ? '/anime/watch' : '/watch';
+                                                                        router.push(`${watchPath}/${mediaId}?ep=${epId}`);
                                                                     }}
                                                                     className="w-10 h-10 shrink-0 border border-gray-500 rounded-full flex items-center justify-center text-white hover:border-[#7DA5FF] hover:text-black hover:bg-[#7DA5FF] transition-all opacity-0 group-hover:opacity-100"
                                                                 >

@@ -40,6 +40,7 @@ export default function RecentRow() {
         posterImage: h.posterImage,
         type: h.type,
         quality: h.quality,
+        isAnime: h.isAnime,
     }));
 
     return (

@@ -20,6 +20,7 @@ const mapToMedia = (item: any) => ({
     type: item.type || "TV",
     quality: "HD",
     duration: item.episodes?.sub ? `${item.episodes.sub} Eps` : undefined,
+    isAnime: true,
 });
 
 export default async function AnimePage() {
@@ -43,7 +44,7 @@ export default async function AnimePage() {
 
     return (
         <main className="min-h-screen bg-[#0a0a0a] pb-24">
-            {heroItem && <HeroBanner movie={heroItem as any} />}
+            {heroItem && <HeroBanner movie={{ ...heroItem as any, isAnime: true }} />}
 
             <div className="flex flex-col gap-8 md:gap-12 relative z-30 -mt-16 md:-mt-32 pb-12">
                 {topAiring.length > 0 && <MediaRow title="Top Airing" items={topAiring} />}

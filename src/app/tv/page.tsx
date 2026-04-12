@@ -14,7 +14,10 @@ async function getTvData() {
         const popular = popularRes.ok ? await popularRes.json() : null;
         const topRated = topRatedRes.ok ? await topRatedRes.json() : null;
 
-        return { popular: popular?.data || [], topRated: topRated?.data || [] };
+        return {
+            popular: (popular?.data || []).map((item: any) => ({ ...item, isAnime: false })),
+            topRated: (topRated?.data || []).map((item: any) => ({ ...item, isAnime: false }))
+        };
     } catch (error) {
         console.error(error);
         return null;

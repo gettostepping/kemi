@@ -33,6 +33,7 @@ export default function MyListRow() {
         posterImage: h.posterImage,
         type: h.type,
         quality: h.quality,
+        isAnime: h.isAnime,
     }));
 
     return (

@@ -8,6 +8,7 @@ export interface WatchHistoryItem {
     timestamp: number;
     duration: number;
     updatedAt: number;
+    isAnime?: boolean;
 }
 
 const HISTORY_KEY = 'kemi_watch_history';

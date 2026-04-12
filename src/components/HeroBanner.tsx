@@ -15,6 +15,7 @@ interface HeroMovie {
     releaseDate?: string;
     duration?: string;
     quality?: string;
+    isAnime?: boolean;
 }
 
 export default function HeroBanner({ movie }: { movie: HeroMovie }) {
@@ -59,10 +60,11 @@ export default function HeroBanner({ movie }: { movie: HeroMovie }) {
                 <div className="flex items-center gap-4">
                     <button onClick={() => {
                         const history = getMediaHistory(movie.id);
+                        const watchPath = movie.isAnime ? '/anime/watch' : '/watch';
                         if (history && history.episodeId) {
-                            router.push(`/watch/${movie.id}?ep=${history.episodeId}`);
+                            router.push(`${watchPath}/${movie.id}?ep=${history.episodeId}`);
                         } else {
-                            router.push(`/watch/${movie.id}`);
+                            router.push(`${watchPath}/${movie.id}`);
                         }
                     }} className="bg-[#7DA5FF] text-black px-8 py-3 rounded md:text-lg font-bold flex items-center gap-2 hover:bg-[#5c8fff] transition-colors">
                         <Play className="w-6 h-6 fill-black" /> Play

@@ -49,8 +49,8 @@ export async function GET(request: Request) {
         const result = searchData.results[0];
         const tmdbId = result.id;
 
-        // Fetch rich details including credits (cast/crew)
-        const detailsUrl = `https://api.themoviedb.org/3/${tmdbType}/${tmdbId}?append_to_response=credits&api_key=${apiKey}&language=en-US`;
+        // Fetch rich details including credits (cast/crew) and external IDs (for IMDb)
+        const detailsUrl = `https://api.themoviedb.org/3/${tmdbType}/${tmdbId}?append_to_response=credits,external_ids&api_key=${apiKey}&language=en-US`;
         const detailsRes = await fetch(detailsUrl);
         const detailsData = await detailsRes.json();
 
@@ -105,7 +105,8 @@ export async function GET(request: Request) {
             })) || [],
             production: detailsData.production_companies?.[0]?.name,
             score: detailsData.vote_average ? Math.round((detailsData.vote_average / 10) * 100) : undefined,
-            tmdbEpisodes: tmdbEpisodes.length > 0 ? tmdbEpisodes : undefined
+            tmdbEpisodes: tmdbEpisodes.length > 0 ? tmdbEpisodes : undefined,
+            imdbId: detailsData.external_ids?.imdb_id
         };
 
         return NextResponse.json({ data: formattedData });
