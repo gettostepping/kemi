@@ -1,20 +1,47 @@
-import Player from "@/components/Player";
 import Link from "next/link";
-import { ArrowLeft, Calendar, Clock, Star, Info } from "lucide-react";
+import { Suspense } from "react";
+import { ArrowLeft, Calendar, Clock, Star, Info, Loader2 } from "lucide-react";
 import Image from "next/image";
-import EpisodeSelector from "@/components/EpisodeSelector";
+import WatchView from "@/components/WatchView";
+import WatchSidebar from "@/components/WatchSidebar";
 
-export default async function WatchPage(
-    { params, searchParams }: { params: Promise<{ id: string }>, searchParams: Promise<{ [key: string]: string | string[] | undefined }> }
-) {
+const UPSTREAM_FETCH_MS = 60_000;
+
+function upstreamFetchInit(revalidateSeconds?: number): RequestInit {
+    return {
+        ...(revalidateSeconds != null
+            ? { next: { revalidate: revalidateSeconds } }
+            : { cache: "no-store" as const }),
+        signal: AbortSignal.timeout(UPSTREAM_FETCH_MS),
+    };
+}
+
+function PlayerSkeleton() {
+    return (
+        <div className="relative flex aspect-video w-full items-center justify-center bg-black/80">
+            <Loader2 className="h-10 w-10 animate-spin text-indigo-400" />
+        </div>
+    );
+}
+
+export default async function WatchPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
-    const resolvedSearchParams = await searchParams;
-    const epQuery = resolvedSearchParams?.ep as string | undefined;
-
     const mediaId = decodeURIComponent(id);
 
     try {
-        const isAnimeUrl = !mediaId.startsWith('movie/') && !mediaId.startsWith('tv/') && !mediaId.startsWith('movie-') && !mediaId.startsWith('tv-');
+        const isFlixhqId =
+            mediaId.startsWith("watch-series-") ||
+            mediaId.startsWith("watch-movie-") ||
+            mediaId.startsWith("watch-tv-") ||
+            mediaId.startsWith("tv-watch-") ||
+            mediaId.startsWith("movie-watch-") ||
+            mediaId.startsWith("episode-");
+        const isAnimeUrl =
+            !isFlixhqId &&
+            !mediaId.startsWith("movie/") &&
+            !mediaId.startsWith("tv/") &&
+            !mediaId.startsWith("movie-") &&
+            !mediaId.startsWith("tv-");
         let media: any = {};
 
         // 1. Fetch Media Info
@@ -22,7 +49,7 @@ export default async function WatchPage(
             // Try Kaido first, then fall back to HiAnime
             let animeData: any = null;
 
-            const kaidoRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/kaido/anime/${mediaId}`, { cache: 'no-store' });
+            const kaidoRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/kaido/anime/${mediaId}`, upstreamFetchInit());
             if (kaidoRes.ok) {
                 const d = await kaidoRes.json();
                 if (d.data && d.data.name) animeData = d.data;
@@ -30,7 +57,7 @@ export default async function WatchPage(
 
             if (!animeData) {
                 // Fallback: HiAnime
-                const hiRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/hianime/anime/${mediaId}`, { cache: 'no-store' });
+                const hiRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/hianime/anime/${mediaId}`, upstreamFetchInit());
                 if (hiRes.ok) {
                     const d = await hiRes.json();
                     if (d.data && d.data.name) animeData = d.data;
@@ -52,14 +79,14 @@ export default async function WatchPage(
             // Fetch episodes — try Kaido first, then HiAnime
             try {
                 let epData: any = null;
-                const kaidoEpRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/kaido/anime/${mediaId}/episodes`);
+                const kaidoEpRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/kaido/anime/${mediaId}/episodes`, upstreamFetchInit());
                 if (kaidoEpRes.ok) {
                     const d = await kaidoEpRes.json();
                     if (d.data && d.data.length > 0) epData = d;
                 }
 
                 if (!epData) {
-                    const hiEpRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/hianime/anime/${mediaId}/episodes`);
+                    const hiEpRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/hianime/anime/${mediaId}/episodes`, upstreamFetchInit());
                     if (hiEpRes.ok) epData = await hiEpRes.json();
                 }
 
@@ -76,10 +103,22 @@ export default async function WatchPage(
                 console.warn("Anime episodes fetch failed", e);
             }
         } else {
-            const infoRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/flixhq/media/${mediaId}`, {
-                cache: 'no-store'
-            });
-            if (!infoRes.ok) throw new Error("Failed to fetch media info");
+            const infoRes = await fetch(
+                `${process.env.NEXT_PUBLIC_API_URL}/api/flixhq/media/${mediaId}`,
+                upstreamFetchInit(3600),
+            );
+            if (!infoRes.ok) {
+                let detail = `Catalog unavailable (HTTP ${infoRes.status})`;
+                try {
+                    const errBody = await infoRes.json();
+                    const e = errBody?.error;
+                    if (typeof e === "string") detail = e;
+                    else if (e != null) detail = String(e);
+                } catch {
+                    /* ignore */
+                }
+                throw new Error(detail);
+            }
 
             const infoData = await infoRes.json();
             media = infoData.data || infoData;
@@ -168,99 +207,8 @@ export default async function WatchPage(
             media.episodes = eps;
         }
 
-        // Determine the episode ID to stream
-        let episodeId = epQuery;
         const isTvShow = media.type === "TV Series" || media.type === "TV" || media.type === "Anime";
-        let defaultEpisodesList = media.episodes;
-
-        if (!episodeId && defaultEpisodesList && defaultEpisodesList.length > 0) {
-            episodeId = defaultEpisodesList[0].episodeId || defaultEpisodesList[0].id;
-        }
-
-        if (!episodeId && isTvShow) {
-            return (
-                <div className="w-full min-h-screen flex items-center justify-center bg-[#0a0a0a] text-white font-sans">
-                    <h1 className="text-xl opacity-75">No streams available for this title.</h1>
-                </div>
-            );
-        }
-
-        // 2. Fetch Sources for the episode
-        let proxyUrl = "";
-        let sourceMap = null;
-
-        if (episodeId) {
-            // Try Kaido sources first (vidcloud), then fall back to HiAnime (hd-1)
-            let sourcesData: any = null;
-
-            if (isAnimeUrl) {
-                const kaidoSrcRes = await fetch(
-                    `${process.env.NEXT_PUBLIC_API_URL}/api/kaido/sources/${episodeId}?version=sub&server=vidcloud`,
-                    { cache: 'no-store' }
-                );
-                if (kaidoSrcRes.ok) {
-                    const d = await kaidoSrcRes.json();
-                    if (d.data?.sources?.length > 0) sourcesData = d;
-                }
-
-                if (!sourcesData) {
-                    const hiSrcRes = await fetch(
-                        `${process.env.NEXT_PUBLIC_API_URL}/api/hianime/sources/${episodeId}?server=hd-1&version=sub`,
-                        { cache: 'no-store' }
-                    );
-                    if (hiSrcRes.ok) {
-                        const d = await hiSrcRes.json();
-                        if (d.data?.sources?.length > 0) sourcesData = d;
-                    }
-                }
-            } else {
-                // Try vidcloud first, then fallback to other servers
-                const servers = ['upcloud', 'vidcloud', 'akcloud'];
-                console.log('[WatchPage] Trying servers:', servers);
-                for (const server of servers) {
-                    console.log(`[WatchPage] Trying server: ${server}`);
-                    const flixRes = await fetch(
-                        `${process.env.NEXT_PUBLIC_API_URL}/api/flixhq/sources/${episodeId}?server=${server}`,
-                        { cache: 'no-store' }
-                    );
-                    console.log(`[WatchPage] ${server} response status:`, flixRes.status);
-                    if (flixRes.ok) {
-                        const d = await flixRes.json();
-                        console.log(`[WatchPage] ${server} sources count:`, d.data?.sources?.length);
-                        if (d.data?.sources?.length > 0) {
-                            sourcesData = d;
-                            
-                            // Try to fetch the proxy URL to see if it works
-                            const m3u8Source = d.data.sources.find((s: any) => s.url.includes('.m3u8')) || d.data.sources[0];
-                            const referer = d.headers?.Referer || "https://streameeeeee.site/";
-                            const testProxyUrl = `${process.env.NEXT_PUBLIC_API_URL}/api/proxy?url=${encodeURIComponent(m3u8Source.url)}&referer=${encodeURIComponent(referer)}`;
-                            
-                            console.log(`[WatchPage] Testing proxy for ${server}`);
-                            const proxyTest = await fetch(testProxyUrl, { method: 'HEAD' });
-                            console.log(`[WatchPage] Proxy test for ${server}:`, proxyTest.status);
-                            
-                            if (proxyTest.ok) {
-                                console.log(`[WatchPage] Successfully got sources from ${server}`);
-                                break;
-                            } else {
-                                console.log(`[WatchPage] Proxy failed for ${server}, trying next server`);
-                                sourcesData = null; // Reset to try next server
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (sourcesData) {
-                sourceMap = sourcesData.data || sourcesData;
-
-                if (sourceMap && sourceMap.sources && sourceMap.sources.length > 0) {
-                    const m3u8Source = sourceMap.sources.find((s: any) => s.url.includes('.m3u8')) || sourceMap.sources[0];
-                    const referer = sourcesData.headers?.Referer || (isAnimeUrl ? "https://kwik.si/" : "https://streameeeeee.site/");
-                    proxyUrl = `${process.env.NEXT_PUBLIC_API_URL}/api/proxy?url=${encodeURIComponent(m3u8Source.url)}&referer=${encodeURIComponent(referer)}`;
-                }
-            }
-        }
+        const defaultEpisodesList = media.episodes ?? [];
 
         const bgImage = media.cover || media.image || media.posterImage;
 
@@ -299,28 +247,15 @@ export default async function WatchPage(
                         {/* Video & Info Section */}
                         <div className={`${isTvShow ? 'lg:col-span-8 xl:col-span-9' : 'lg:col-span-12'} flex flex-col gap-6`}>
                             {/* Video Player */}
-                            <div className="w-full bg-black rounded-2xl overflow-hidden shadow-2xl border border-white/5 ring-1 ring-white/10">
-                                {proxyUrl ? (
-                                    <Player
-                                        sourceUrl={proxyUrl}
-                                        title={media.title || media.name || "Video Stream"}
-                                        subtitles={sourceMap?.subtitles}
-                                        mediaInfo={{
-                                            id: mediaId,
-                                            name: media.title || media.name,
-                                            posterImage: media.posterImage || media.image,
-                                            type: media.type,
-                                            quality: media.quality,
-                                            episodeId: episodeId
-                                        }}
-                                        className="relative w-full aspect-video"
+                            <div className="w-full overflow-hidden rounded-2xl border border-white/5 bg-black shadow-2xl ring-1 ring-white/10">
+                                <Suspense fallback={<PlayerSkeleton />}>
+                                    <WatchView
+                                        mediaId={mediaId}
+                                        media={media}
+                                        episodes={defaultEpisodesList}
+                                        isAnime={isAnimeUrl}
                                     />
-                                ) : (
-                                    <div className="w-full aspect-video flex flex-col items-center justify-center bg-black/50 text-white/50 space-y-4">
-                                        <Info className="w-12 h-12 text-red-400" />
-                                        <span className="font-medium">Stream unavailable</span>
-                                    </div>
-                                )}
+                                </Suspense>
                             </div>
 
                             {/* Info Section */}
@@ -438,13 +373,11 @@ export default async function WatchPage(
                         </div>
 
                         {/* Episodes Sidebar (Only for TV Shows) */}
-                        {isTvShow && defaultEpisodesList && (
-                            <div className="lg:col-span-4 xl:col-span-3 h-full">
-                                <EpisodeSelector
-                                    episodes={defaultEpisodesList}
-                                    currentEpisodeId={episodeId}
-                                    mediaId={mediaId}
-                                />
+                        {isTvShow && defaultEpisodesList.length > 0 && (
+                            <div className="h-full lg:col-span-4 xl:col-span-3">
+                                <Suspense fallback={<div className="h-64 animate-pulse rounded-xl bg-white/5" />}>
+                                    <WatchSidebar episodes={defaultEpisodesList} mediaId={mediaId} />
+                                </Suspense>
                             </div>
                         )}
 
@@ -464,7 +397,9 @@ export default async function WatchPage(
                 <p className="text-white/50 max-w-md text-center bg-black/50 p-4 border border-red-500/50 rounded font-mono mt-4 text-sm w-full break-all">
                     {(error as Error)?.message || String(error)}
                 </p>
-                <p className="text-white/50 max-w-md text-center mt-4">Ensure the Kenjitsu API is running or try refreshing the page.</p>
+                <p className="text-white/50 max-w-md text-center mt-4">
+                    Ensure the API is running, or try again in a few minutes if the message mentions 522, timeout, or catalog errors.
+                </p>
                 <Link href="/" className="mt-8 px-6 py-2.5 bg-white/10 hover:bg-white/20 rounded-lg text-sm font-semibold transition-colors">
                     Return to Home
                 </Link>

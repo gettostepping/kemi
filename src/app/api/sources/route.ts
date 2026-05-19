@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const API = process.env.NEXT_PUBLIC_API_URL;
-
-function buildProxyUrl(sourceUrl: string, referer: string): string {
+function buildProxyUrl(apiBase: string, sourceUrl: string, referer: string): string {
   let origin = referer;
   try {
     origin = new URL(referer).origin;
@@ -10,7 +8,7 @@ function buildProxyUrl(sourceUrl: string, referer: string): string {
     /* keep referer as origin */
   }
   const headers = JSON.stringify({ Referer: referer, Origin: origin });
-  return `${API}/api/proxy?url=${encodeURIComponent(sourceUrl)}&headers=${encodeURIComponent(headers)}`;
+  return `${apiBase}/api/proxy?url=${encodeURIComponent(sourceUrl)}&headers=${encodeURIComponent(headers)}`;
 }
 
 function pickBestSource(sources: any[]): any {
@@ -21,6 +19,14 @@ function pickBestSource(sources: any[]): any {
 }
 
 export async function GET(req: NextRequest) {
+  const apiBase = process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/$/, "") ?? "";
+  if (!apiBase) {
+    return NextResponse.json(
+      { error: "NEXT_PUBLIC_API_URL is not configured" },
+      { status: 500 },
+    );
+  }
+
   const { searchParams } = req.nextUrl;
   const episodeId = searchParams.get("episodeId");
   const version = (searchParams.get("version") || "sub") as "sub" | "dub";
@@ -43,7 +49,7 @@ export async function GET(req: NextRequest) {
       console.log(`[Sources API] AnimePahe direct | ${episodeId} version=${version}`);
       try {
         const res = await fetch(
-          `${API}/api/animepahe/sources/${episodeId}?version=${version}`,
+          `${apiBase}/api/animepahe/sources/${episodeId}?version=${version}`,
           { cache: "no-store" },
         );
         if (res.ok) {
@@ -63,7 +69,7 @@ export async function GET(req: NextRequest) {
       console.log(`[Sources API] AnimePahe title lookup | "${mediaTitle}" ep ${epNumber}`);
       try {
         const searchRes = await fetch(
-          `${API}/api/animepahe/anime/search?q=${encodeURIComponent(mediaTitle)}`,
+          `${apiBase}/api/animepahe/anime/search?q=${encodeURIComponent(mediaTitle)}`,
           { cache: "no-store" },
         );
         if (searchRes.ok) {
@@ -74,7 +80,7 @@ export async function GET(req: NextRequest) {
           if (exactMatch?.id) {
             console.log(`[Sources API] AnimePahe matched "${exactMatch.name}" (${exactMatch.id})`);
             const epRes = await fetch(
-              `${API}/api/animepahe/anime/${exactMatch.id}/episodes`,
+              `${apiBase}/api/animepahe/anime/${exactMatch.id}/episodes`,
               { cache: "no-store" },
             );
             if (epRes.ok) {
@@ -85,7 +91,7 @@ export async function GET(req: NextRequest) {
               if (paheEp?.episodeId) {
                 console.log(`[Sources API] Trying AnimePahe source | ${paheEp.episodeId}`);
                 const srcRes = await fetch(
-                  `${API}/api/animepahe/sources/${paheEp.episodeId}?version=${version}`,
+                  `${apiBase}/api/animepahe/sources/${paheEp.episodeId}?version=${version}`,
                   { cache: "no-store" },
                 );
                 if (srcRes.ok) {
@@ -113,7 +119,7 @@ export async function GET(req: NextRequest) {
       console.log(`[Sources API] Trying Kaido | ${episodeId}`);
       try {
         const res = await fetch(
-          `${API}/api/kaido/sources/${episodeId}?version=${version}&server=vidcloud`,
+          `${apiBase}/api/kaido/sources/${episodeId}?version=${version}&server=vidcloud`,
           { cache: "no-store" },
         );
         if (res.ok) {
@@ -133,7 +139,7 @@ export async function GET(req: NextRequest) {
       console.log(`[Sources API] Trying HiAnime | ${episodeId}`);
       try {
         const res = await fetch(
-          `${API}/api/hianime/sources/${episodeId}?server=hd-1&version=${version}`,
+          `${apiBase}/api/hianime/sources/${episodeId}?server=hd-1&version=${version}`,
           { cache: "no-store" },
         );
         if (res.ok) {
@@ -155,7 +161,7 @@ export async function GET(req: NextRequest) {
     if (!sourcesData) {
       console.log(`[Sources API] Trying FlixHQ | ${episodeId}`);
       try {
-        const res = await fetch(`${API}/api/flixhq/sources/${episodeId}`, {
+        const res = await fetch(`${apiBase}/api/flixhq/sources/${episodeId}`, {
           cache: "no-store",
         });
         if (res.ok) {
@@ -190,11 +196,18 @@ export async function GET(req: NextRequest) {
     sourcesData.data?.headers?.Referer ||
     "https://kwik.si/";
 
-  const proxyUrl = buildProxyUrl(best.url, referer);
+  if (
+    best.isEmbed ||
+    (best.url?.startsWith("http") && !best.url.includes(".m3u8") && !best.isM3u8)
+  ) {
+    return NextResponse.json({
+      embedUrl: best.url,
+      quality: best.quality ?? "embed",
+      subtitles: sourceMap?.subtitles ?? [],
+    });
+  }
 
-  console.log(
-    `[Sources API] Final → quality="${best.quality ?? "unknown"}" referer=${referer}`,
-  );
+  const proxyUrl = buildProxyUrl(apiBase, best.url, referer);
 
   return NextResponse.json({
     proxyUrl,

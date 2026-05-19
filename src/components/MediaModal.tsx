@@ -54,7 +54,19 @@ export default function MediaModal({ isOpen, onClose, mediaId, initialData }: Me
             if (!mediaId) return;
             setIsLoading(true);
             try {
-                const isAnimeUrl = !mediaId.startsWith('movie/') && !mediaId.startsWith('tv/') && !mediaId.startsWith('movie-') && !mediaId.startsWith('tv-');
+                const isFlixhqId =
+                    mediaId.startsWith("watch-series-") ||
+                    mediaId.startsWith("watch-movie-") ||
+                    mediaId.startsWith("watch-tv-") ||
+                    mediaId.startsWith("tv-watch-") ||
+                    mediaId.startsWith("movie-watch-") ||
+                    mediaId.startsWith("episode-");
+                const isAnimeUrl =
+                    !isFlixhqId &&
+                    !mediaId.startsWith("movie/") &&
+                    !mediaId.startsWith("tv/") &&
+                    !mediaId.startsWith("movie-") &&
+                    !mediaId.startsWith("tv-");
 
                 if (isAnimeUrl) {
                     // Fetch Kaido (Zoro-based) Anime Info
